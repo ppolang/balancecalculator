@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="잔액 계산기" />
+  <meta name="theme-color" content="#f5f5f7" />
+
+  <title>잔액 계산기</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: #f5f5f7;
+      color: #111;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 24px 18px;
+      padding-top: max(24px, env(safe-area-inset-top));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+    }
+
+    h1 {
+      margin: 12px 0 24px;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+    }
+
+    .section {
+      background: #fff;
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    input {
+      width: 100%;
+      height: 52px;
+      border: 1px solid #ddd;
+      border-radius: 16px;
+      padding: 0 14px;
+      font-size: 22px;
+      font-weight: 600;
+      outline: none;
+      background: #fafafa;
+    }
+
+    input:focus {
+      border-color: #111;
+      background: #fff;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .quantity {
+      min-width: 80px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .stepper-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: 50%;
+      font-size: 28px;
+      font-weight: 500;
+      background: #111;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.96);
+      opacity: 0.85;
+    }
+
+    .result-card {
+      background: #111;
+      color: #fff;
+      border-radius: 26px;
+      padding: 22px;
+      margin-top: 18px;
+    }
+
+    .result-label {
+      font-size: 15px;
+      font-weight: 700;
+      opacity: 0.75;
+      margin-bottom: 8px;
+    }
+
+    .result-value {
+      font-size: 36px;
+      line-height: 1.1;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      word-break: keep-all;
+    }
+
+    .subtext {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .hint {
+      margin-top: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #777;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <div class="card">
+      <h1>잔액 계산기</h1>
+
+      <section class="section">
+        <div class="field">
+          <label for="currentBalance">현재 잔고</label>
+          <input id="currentBalance" type="text" inputmode="numeric" placeholder="예: 100000" />
+        </div>
+
+        <div class="field">
+          <label for="pricePerShare">1주 금액</label>
+          <input id="pricePerShare" type="text" inputmode="numeric" placeholder="예: 35000" />
+        </div>
+
+        <div class="field">
+          <label>구입 수량</label>
+          <div class="stepper-row">
+            <div class="quantity">
+              <span id="quantity">1</span>주
+            </div>
+
+            <div class="stepper-buttons">
+              <button type="button" id="decrease">−</button>
+              <button type="button" id="increase">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="result-card">
+        <div class="result-label" id="resultLabel">필요 잔액</div>
+        <div class="result-value" id="resultValue">0원</div>
+        <div class="subtext" id="resultSubtext">
+          1주 금액 × 구입 수량 − 현재 잔고
+        </div>
+      </section>
+
+      <div class="hint">
+        iPhone에서 Safari로 열고<br />
+        공유 버튼 → 홈 화면에 추가
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const currentBalanceInput = document.getElementById("currentBalance");
+    const pricePerShareInput = document.getElementById("pricePerShare");
+    const quantityText = document.getElementById("quantity");
+    const decreaseButton = document.getElementById("decrease");
+    const increaseButton = document.getElementById("increase");
+    const resultLabel = document.getElementById("resultLabel");
+    const resultValue = document.getElementById("resultValue");
+    const resultSubtext = document.getElementById("resultSubtext");
+
+    let quantity = 1;
+
+    function onlyNumbers(value) {
+      return value.replace(/[^\d]/g, "");
+    }
+
+    function parseNumber(value) {
+      return Number(onlyNumbers(value)) || 0;
+    }
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat("ko-KR").format(value);
+    }
+
+    function formatInput(input) {
+      const numberOnly = onlyNumbers(input.value);
+
+      if (numberOnly === "") {
+        input.value = "";
+        return;
+      }
+
+      input.value = formatNumber(Number(numberOnly));
+    }
+
+    function calculate() {
+      const currentBalance = parseNumber(currentBalanceInput.value);
+      const pricePerShare = parseNumber(pricePerShareInput.value);
+
+      const requiredBalance = (pricePerShare * quantity) - currentBalance;
+
+      quantityText.textContent = quantity;
+
+      if (requiredBalance > 0) {
+        resultLabel.textContent = "필요 잔액";
+        resultValue.textContent = `${formatNumber(requiredBalance)}원`;
+        resultSubtext.textContent = "추가로 필요한 금액입니다.";
+      } else if (requiredBalance < 0) {
+        resultLabel.textContent = "남는 잔액";
+        resultValue.textContent = `${formatNumber(Math.abs(requiredBalance))}원`;
+        resultSubtext.textContent = "현재 잔고가 충분합니다.";
+      } else {
+        resultLabel.textContent = "필요 잔액";
+        resultValue.textContent = "0원";
+        resultSubtext.textContent = "현재 잔고가 딱 맞습니다.";
+      }
+    }
+
+    currentBalanceInput.addEventListener("input", () => {
+      formatInput(currentBalanceInput);
+      calculate();
+    });
+
+    pricePerShareInput.addEventListener("input", () => {
+      formatInput(pricePerShareInput);
+      calculate();
+    });
+
+    decreaseButton.addEventListener("click", () => {
+      if (quantity > 1) {
+        quantity -= 1;
+        calculate();
+      }
+    });
+
+    increaseButton.addEventListener("click", () => {
+      quantity += 1;
+      calculate();
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
